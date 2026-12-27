@@ -101,6 +101,17 @@ function canRead(grantedScopes, type) {
   });
 }
 
+// The Condition list also holds personal notes, such as housing, work or a
+// criminal record. A vaccine clinic does not need those. In this sandbox they
+// end in "(finding)", so we show them to the patient but never share them.
+// Pregnancy is the exception, because it matters for vaccines.
+function isPrivateNote(item) {
+  var name = textOf(item.code);
+  return item.resourceType === "Condition" && /\(finding\)$/.test(name) && !/pregnan/i.test(name);
+}
+
+function isShareable(item) { return !isPrivateNote(item); }
+
 function isMistake(item) {
   return item.status === "entered-in-error"
     || codeOf(item.verificationStatus) === "entered-in-error";
@@ -129,16 +140,24 @@ function showSection(section, result) {
   }
   var lines = section.type === "Immunization"
     ? vaccineLines(result.items)
-    : result.items.map(describe).sort(byCurrentThenName);
+    : result.items.filter(isShareable).map(describe).sort(byCurrentThenName);
 
   addList(box, lines.filter(function (line) { return line.current; }),
-    "No current entries. Older or other entries are listed below.");
+    "No current entries. Any other entries are listed below.");
 
   var others = lines.filter(function (line) { return !line.current; });
   if (others.length) {
     var details = add(box, "details");
     add(details, "summary", "Past or other entries (" + others.length + ")");
     addList(details, others);
+  }
+
+  var notes = result.items.filter(isPrivateNote);
+  if (notes.length) {
+    var noteBox = add(box, "details");
+    add(noteBox, "summary", "Personal notes, not shared with the clinic (" + notes.length + ")");
+    add(noteBox, "p", "These are left out of the QR code. If one matters for your visit, tell your provider.");
+    addList(noteBox, notes.map(describe).sort(byCurrentThenName));
   }
   if (result.partial) add(box, "p", "This list is long and may not be complete.", "missing");
 }
@@ -223,9 +242,10 @@ function describe(item) {
     };
   }
   return {
-    name: textOf(item.code) || "Condition name not recorded",
+    // Drop the coding label at the end, such as "(disorder)".
+    name: textOf(item.code).replace(/ \((disorder|finding|situation)\)$/, "") || "Condition name not recorded",
     current: current,
-    detail: joinParts([statusText, item.onsetDateTime && "since " + formatDate(item.onsetDateTime)])
+    detail: joinParts([statusText, item.onsetDateTime && "started " + formatDate(item.onsetDateTime)])
   };
 }
 
@@ -288,11 +308,22 @@ function buildSummary(record) {
       };
       return part;
     }
-    var lines = section.type === "Immunization" ? vaccineLines(result.items) : result.items.map(describe);
+    var shared = result.items.filter(isShareable);
+    var leftOut = result.items.length - shared.length;
+    var lines = section.type === "Immunization" ? vaccineLines(shared) : shared.map(describe);
     var text = lines.map(function (line) { return line.name + " (" + line.detail + ")"; });
+    // Tell the clinic that something was left out, without saying what.
+    if (leftOut) text.push("Some personal notes were left out. Ask the patient if you need more.");
+    if (!shared.length) {
+      part.text = narrative(text);
+      part.emptyReason = {
+        coding: [{ system: "http://terminology.hl7.org/CodeSystem/list-empty-reason", code: "withheld", display: "Information Withheld" }]
+      };
+      return part;
+    }
     if (result.partial) text.push("This list may not be complete.");
     part.text = narrative(text);
-    part.entry = result.items.map(function (item) {
+    part.entry = shared.map(function (item) {
       var url = record.server + "/" + item.resourceType + "/" + item.id;
       entries.push({ fullUrl: url, resource: item });
       return { reference: url };

@@ -1,6 +1,6 @@
 # My Vaccine Visit
 
-**Open the app:** https://rediet2-mid.github.io/my-vaccine-visit/
+**Open the app:** https://rediet2-mid.github.io/my-vaccine-visit/  
 **Source code:** https://github.com/Rediet2-Mid/my-vaccine-visit
 
 A patient-facing SMART on FHIR app. It helps patients prepare for a vaccine appointment by bringing their vaccines, allergies, medicines and conditions together, showing what is missing, and letting them share a summary by QR code.
@@ -13,7 +13,7 @@ You do not need an account, a password or any settings. Everything is already se
 
 1. Open https://rediet2-mid.github.io/my-vaccine-visit/
 2. Click **Sign in and get my record**. You go to the SMART Health IT R4 sandbox (`launch.smarthealthit.org`). The launch mode is **Patient Standalone Launch**, already selected by the app.
-3. Choose any test patient and click **Login**. If a password box is shown, leave what is already in it.
+3. Choose any test patient and click **Login**. The password is already filled in, so leave it as it is.
 4. Click **Approve** to give the app read-only access.
 5. You return to the app. A successful launch shows the patient's name and birth date in a green box, then **Check before your visit** and four record sections.
 6. To confirm that it works, open **Connection details** near the bottom to see the permissions the server granted. Then click **Create QR code** and **Open what the clinic will see**.
@@ -33,6 +33,7 @@ You do not need an account, a password or any settings. Everything is already se
 | Shows "None recorded" even when a request failed | Says whether nothing was found, the request failed, or permission was not granted |
 | No list of gaps | "Check before your visit" lists each gap |
 | Current and past items mixed together | Past, stopped, resolved and ruled-out items are kept apart |
+| Shares every condition entry | Keeps personal notes, such as housing or a criminal record, out of the QR code |
 | Loads up to 20 records of each type | Loads up to 500 of each type and says if the list may be incomplete |
 | Also asks for observations and user identity | Asks only for the permissions this app uses |
 
@@ -100,6 +101,8 @@ A server can grant fewer scopes than an app asks for. The app checks the granted
 
 ## Requirement 5: Responsible development
 
+**Sharing only what is needed:** the sandbox stores personal notes, such as housing, work or a criminal record, as conditions. The app shows these to the patient but leaves them out of the QR code. The clinic is told that some notes were left out, not what they are.
+
 **Synthetic data:** all patients come from the SMART Health IT sandbox and are not real people.
 
 **Secrets:** this is a public client, so it has no client secret. The access token stays in the browser tab's session storage and is cleared on sign-out. It is never shown on the page, saved in this repository or included in the QR code. The app only reads FHIR data.
@@ -108,6 +111,7 @@ A server can grant fewer scopes than an app asks for. The app checks the granted
 
 - It does not decide which vaccines a patient needs or whether a vaccine is safe for them.
 - It only knows what this one sandbox returns, not records from other clinics or pharmacies.
+- It recognizes personal notes by the label "(finding)" at the end of the name. This also leaves out a few health findings, such as body mass index, and could miss notes that are labelled another way.
 - It groups vaccines by recorded name, so the same vaccine under two names appears twice.
 - The shared summary follows the layout of an International Patient Summary but has not been validated against the IPS guide.
 - The QR code depends on a public demo server. The link has no passcode and the app cannot cancel it.
@@ -117,7 +121,7 @@ A server can grant fewer scopes than an app asks for. The app checks the granted
 
 ## Requirement 6: Kill the Clipboard feature
 
-**What it shares:** the patient's name, birth date and other details in their Patient record, plus their vaccines, allergies, medicines and conditions, with any gaps stated.
+**What it shares:** the patient's name, birth date and other details in their Patient record, plus their vaccines, allergies, medicines and conditions, with any gaps stated. Personal notes are left out.
 
 **How it works**
 
