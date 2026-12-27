@@ -3,46 +3,52 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Sign in | SMART Patient App</title>
+  <title>Sign in | My Vaccine Visit</title>
+  <link rel="stylesheet" href="style.css">
   <script src="https://cdn.jsdelivr.net/npm/fhirclient@3.0.1/bundle/fhir-client.js"></script>
 </head>
 <body>
   <main>
-    <h1>Starting patient sign-in…</h1>
-    <p>You are leaving this page for the SMART sandbox. Sign in there as the patient, then the sandbox sends you back here.</p>
-    <p id="error"></p>
+    <h1>Taking you to sign in</h1>
+    <p>You will choose a test patient on the SMART sandbox, approve access, and come back here.</p>
+    <p id="error" class="error" role="alert"></p>
   </main>
   <script>
-    // Patient standalone against the SMART Health IT R4 sandbox.
-    // The sandbox reads the "/sim/..." segment and shows a patient login
-    // because the launch type is patient-standalone (the 3 below).
-    // A different iss on the query string wins, so the SMART Launcher can
-    // still start this same page.
+    // STEP 1: WHERE. Which FHIR server do we connect to?
+    // The sandbox reads its settings from this list, packed into the web address.
+    // The 3 means "patient standalone launch": the patient opens the app directly.
     var launchOptions = [
       3, "", "", "AUTO",
       0, 0, 0,
       "", "", "", "", "", "", "",
       0, 1, ""
     ];
+    var packedOptions = btoa(JSON.stringify(launchOptions))
+      .replace(/=+$/g, "").replace(/\+/g, "-").replace(/\//g, "_");
+    var iss = "https://launch.smarthealthit.org/v/r4/sim/" + packedOptions + "/fhir";
 
-    var sandboxIss = "https://launch.smarthealthit.org/v/r4/sim/"
-      + btoa(JSON.stringify(launchOptions)).replace(/=+$/g, "").replace(/\+/g, "-").replace(/\//g, "_")
-      + "/fhir";
+    // STEP 2: WHAT. Which permissions (scopes) do we ask for?
+    // Read-only, for one patient, and only what a vaccine visit needs.
+    var scope = [
+      "launch/patient",                  // tell the app which patient was chosen
+      "patient/Patient.read",            // name and birth date
+      "patient/Immunization.read",       // vaccines already recorded
+      "patient/AllergyIntolerance.read", // allergies and intolerances
+      "patient/Condition.read",          // health conditions
+      "patient/MedicationRequest.read"   // prescribed medicines
+    ].join(" ");
 
-    // authorize() redirects the browser. Code after it does not run
-    // unless the sandbox cannot be reached.
+    // STEP 3: GO. authorize() looks up the server's sign-in address, then
+    // sends the browser there. Nothing after it runs unless it fails.
     FHIR.oauth2.authorize({
-      // Public client. The sandbox does not require a registered secret.
-      clientId: "my_web_app",
-      // launch/patient asks the sandbox to pick the patient during sign-in.
-      scope: "launch/patient openid fhirUser patient/Patient.read patient/AllergyIntolerance.read patient/Condition.read patient/MedicationRequest.read patient/Immunization.read patient/Observation.read",
-      // Must be this app's index.html. fhir-client turns the relative URL
-      // into the full GitHub Pages URL before sending it.
-      redirectUri: "index.html",
-      iss: sandboxIss
+      iss: iss,
+      clientId: "my_web_app",    // public app name, not a password
+      scope: scope,
+      redirectUri: "index.html"  // the page the browser comes back to
     }).catch(function (error) {
       document.querySelector("h1").textContent = "Could not start sign-in";
-      document.getElementById("error").textContent = error.message || String(error);
+      document.getElementById("error").textContent =
+        "The sandbox could not be reached. Please try again. (" + (error.message || error) + ")";
     });
   </script>
 </body>
