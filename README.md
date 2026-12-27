@@ -13,9 +13,9 @@ You do not need an account, a password or any settings. Everything is already se
 
 1. Open https://rediet2-mid.github.io/my-vaccine-visit/
 2. Click **Sign in and get my record**. You go to the SMART Health IT R4 sandbox (`launch.smarthealthit.org`). The launch mode is **Patient Standalone Launch**, already selected by the app.
-3. Choose any test patient and click **Login**. The password is already filled in, so leave it as it is.
+3. The test patient, **Mr. Bret Abdul Hayes**, is already selected. Click **Login**. The password is already filled in, so leave it as it is.
 4. Click **Approve** to give the app read-only access.
-5. You return to the app. A successful launch shows the patient's name and birth date in a green box, then **Check before your visit** and four record sections.
+5. You return to the app. A successful launch shows the patient's name and birth date in a green box, then **Check before your visit** and four record sections. Under Vaccines, you should see influenza, Td and COVID-19 records.
 6. To confirm that it works, open **Connection details** near the bottom to see the permissions the server granted. Then click **Create QR code** and **Open what the clinic will see**.
 
 ## Requirement 1: Working app and clear purpose
@@ -115,6 +115,7 @@ A server can grant fewer scopes than an app asks for. The app checks the granted
 - It groups vaccines by recorded name, so the same vaccine under two names appears twice.
 - The shared summary follows the layout of an International Patient Summary but has not been validated against the IPS guide.
 - The QR code depends on a public demo server. The link has no passcode and the app cannot cancel it.
+- It opens one fixed test patient. The sandbox is shared, and other people add and change its patients, so a fixed one keeps the demo reliable.
 - It has been used only with the SMART Health IT sandbox.
 
 **Planned improvement:** the app only reads records today. Next, I would like clinics to record a baby's vaccines from birth, so parents can see them in the app and the child still has that history as an adult. This would need permission to write records and a way for a parent to act for a child.
